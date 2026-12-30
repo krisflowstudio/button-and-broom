@@ -1,0 +1,6 @@
+[
+  { "name": "1-aim.jpg", "query": "?shot=aim" },
+  { "name": "2-sweep.jpg", "query": "?shot=slide" },
+  { "name": "3-house.jpg", "query": "?shot=house" },
+  { "name": "4-score.jpg", "query": "?shot=score" }
+]
