@@ -1,6 +1,7 @@
 'use strict';
 /* main.js: the frame loop (aim, charge, AI wait, sliding physics),
-   posed screenshot scenes of real game states, and boot. */
+   posed screenshot scenes of real game states, and boot.
+   Round 2 entry: cover scene shows sweep trail, house and hammer. */
 
 let lastT = performance.now();
 function frame(now) {
