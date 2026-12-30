@@ -8,13 +8,19 @@
 browser: four ends against the Amber skip, with real curling flow — aim,
 weight, handle (the stone curls as it slows), sweeping with a visible brush
 trail, guards, draws, takeouts, hog-line and back-line house rules, hammer
-rotation and proper end scoring. Three difficulty levels, synthesised
-WebAudio sound (granite clack, slide rumble, sweep), no libraries and no
-network requests: plain static files under `game/`.
+rotation and proper end scoring. Three difficulty levels, a skip who calls the suggested shot (draw,
+guard or takeout, with a target on the ice and a called-weight marker),
+live lying-score readout and commentary, synthesised WebAudio sound
+(granite clack, slide rumble, sweep, crowd swell), no libraries and no
+network requests: plain static files under `game/`, split by job —
+`core.js` state and shot calling, `physics.js` stone motion and scoring,
+`rival.js` the AI skip, `render.js` the rink, `input.js`, `audio.js`,
+`main.js` the frame loop.
 
 ## How to play
 
 - **Mouse** aims; **Q / E** choose the handle (curl direction).
+- **T** takes the skip's suggested call (aim, handle and called weight).
 - **Hold** mouse or Space to charge the weight (guard / draw / hit / peel
   zones), **release** to throw. A dotted ghost line previews the curl.
 - While your stone slides, **hold** to sweep: it runs farther and straighter.
@@ -39,7 +45,7 @@ to the output directory and writes `dossier.json` with `buildDossier` from
 `vendor/makefun-game.ts`, the make.fun kit library, unchanged.
 
 Screenshots in `screenshots/` are real renders of the game (posed states via
-`?shot=aim|slide|house|score`, see `shots.json`).
+`?shot=cover|aim|house|score`, see `shots.json`).
 
 ---
 
