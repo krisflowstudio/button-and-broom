@@ -50,7 +50,18 @@ const G = {
   aiTimer: 0, aiPlan: null, time: 0, shake: 0,
   particles: [], brushMarks: [], help: false, shotScene: null,
   lastEndText: '', winner: -1, counting: [],
+  iceName: 'STANDARD ICE', iceFriction: FRICTION, stamina: 1,
+  stats: { shots: 0, gradePoints: 0, takeouts: 0, buried: 0 },
+  lastGrade: '', gradeT: 0,
 };
+/* The sheet changes every end: keen ice runs long, heavy ice dies.
+   Weight calls that worked last end will not work this one. */
+const ICE_CONDITIONS = [
+  { name: 'KEEN ICE · RUNS LONG', friction: 33 },
+  { name: 'STANDARD ICE', friction: 40 },
+  { name: 'HEAVY ICE · DIES EARLY', friction: 47 },
+  { name: 'CHAMPIONSHIP ICE', friction: 36 },
+];
 const DIFF = [
   { name: 'CLUB NIGHT', err: 26, takeout: 0.35 },
   { name: 'LEAGUE', err: 15, takeout: 0.6 },
@@ -59,16 +70,21 @@ const DIFF = [
 
 function resetMatch() {
   G.end = 1; G.hammer = 1; G.score = [0, 0]; G.endScores = [[], []];
-  G.winner = -1; startEnd();
+  G.winner = -1; G.stamina = 1;
+  G.stats = { shots: 0, gradePoints: 0, takeouts: 0, buried: 0 };
+  G.lastGrade = ''; startEnd();
 }
 function startEnd() {
   G.stones = []; G.thrown = [0, 0]; G.active = null; G.counting = [];
   G.brushMarks = []; G.particles = [];
   G.turn = 1 - G.hammer;                       // non-hammer throws first
+  const ice = ICE_CONDITIONS[(G.end - 1) % ICE_CONDITIONS.length];
+  G.iceName = ice.name; G.iceFriction = ice.friction; G.stamina = 1;
   placeDeliveryStone();
   G.mode = G.turn === 0 ? 'aim' : 'aiWait';
-  G.aiTimer = 1.1; G.aiPlan = null;
-  banner('END ' + G.end + '  ·  ' + TEAMS[G.hammer].name + ' HAS THE HAMMER');
+  G.aiTimer = 1.1;
+  G.aiPlan = G.turn === 1 ? planAIShot() : null;   // rival may open the end
+  banner('END ' + G.end + '  ·  ' + G.iceName + '  ·  ' + TEAMS[G.hammer].name + ' HAS THE HAMMER');
 }
 function placeDeliveryStone() {
   G.delivery = { x: HACK_X, y: CY, team: G.turn, angle: 0 };
@@ -115,3 +131,14 @@ function takeSuggestedCall() {
   G.powerHint = s.power;
   say(s.label + ' — hold to charge to the marker, release to throw.');
 }
+
+/* Free Guard Zone: during the first five stones of an end, an opponent
+   stone sitting in the guard zone cannot be removed from play. It can
+   be tapped, but it stays — early guards are safe, so build behind them. */
+function isProtectedGuard(s) {
+  const thrownTotal = G.thrown[0] + G.thrown[1];
+  if (thrownTotal > 5 || !G.active || s.team === G.active.team) return false;
+  const dHouse = Math.hypot(s.x - TEE_X, s.y - CY);
+  return s.x > HOG_X && dHouse - STONE_R > HOUSE_R;
+}
+function guardZoneOpen() { return G.thrown[0] + G.thrown[1] >= 5; }

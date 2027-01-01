@@ -8,14 +8,34 @@
 browser: four ends against the Amber skip, with real curling flow — aim,
 weight, handle (the stone curls as it slows), sweeping with a visible brush
 trail, guards, draws, takeouts, hog-line and back-line house rules, hammer
-rotation and proper end scoring. Three difficulty levels, a skip who calls the suggested shot (draw,
+rotation and proper end scoring.
+
+Round 3 deepens the club game:
+
+- **Changing ice** — every end plays differently: keen ice runs long,
+  heavy ice dies early, championship ice in the fourth. Weight calls
+  must adapt end to end.
+- **Free Guard Zone** — in the first five stones an opponent guard
+  cannot be removed, so early ends are about building behind cover.
+- **Sweep stamina** — sweeping burns your sweepers' legs; hold too
+  long and the brush fades. Ease off to recover, spend it at the hog line.
+- **Skip grading** — every stone you throw is marked A+ to D, with a
+  match report (buried draws, clean takeouts) at the final whistle.
+- **A thinking rival** — the Amber skip draws, guards, takes out, and
+  peels your guards to protect a late lead.
+- **A living rink** — the skip stands in the house with broom planted
+  on the called spot, the deliverer crouches in the hack, sweepers
+  skate at full stretch, arena lights rake the pebble.
+
+Three difficulty levels, a skip who calls the suggested shot (draw,
 guard or takeout, with a target on the ice and a called-weight marker),
 live lying-score readout and commentary, synthesised WebAudio sound
 (granite clack, slide rumble, sweep, crowd swell), no libraries and no
 network requests: plain static files under `game/`, split by job —
-`core.js` state and shot calling, `physics.js` stone motion and scoring,
-`rival.js` the AI skip, `render.js` the rink, `input.js`, `audio.js`,
-`main.js` the frame loop.
+`core.js` state, ice and shot calling, `physics.js` stone motion and
+scoring, `rival.js` the AI skip and grading, `rink.js` the arena,
+`render.js` actors and interface, `input.js`, `audio.js`, `main.js`
+the frame loop.
 
 ## How to play
 
@@ -23,8 +43,8 @@ network requests: plain static files under `game/`, split by job —
 - **T** takes the skip's suggested call (aim, handle and called weight).
 - **Hold** mouse or Space to charge the weight (guard / draw / hit / peel
   zones), **release** to throw. A dotted ghost line previews the curl.
-- While your stone slides, **hold** to sweep: it runs farther and straighter.
-  Let go and the handle takes it.
+- While your stone slides, **hold** to sweep: it runs farther and straighter,
+  but burns sweep stamina. Let go and the handle takes it.
 - **H** rules, **M** sound, **R** restart. Only one team scores per end —
   one point per stone closer to the button than the rival's best.
 

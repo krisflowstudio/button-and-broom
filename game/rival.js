@@ -16,6 +16,8 @@ function planAIShot() {
     } else if (guards.length && rnd() < 0.5) {
       kind = 'draw'; tx = TEE_X + 18; ty = CY + (shot.y < CY ? 46 : -46);    // draw around
     }
+  } else if (G.end >= 3 && G.score[1] > G.score[0] && guards.length && guardZoneOpen() && rnd() < 0.7) {
+    kind = 'takeout'; tx = guards[0].x; ty = guards[0].y; extra = 190;   // peel the guard, protect the lead
   } else if (shot && shot.team === 1) {
     const dShot = Math.hypot(shot.x - TEE_X, shot.y - CY);
     if (dShot < 60 && G.thrown[1] < 4 && rnd() < 0.65) {
@@ -34,7 +36,7 @@ function planAIShot() {
   const calls = {
     draw: 'Rival calls the draw to the button…',
     guard: 'Rival puts up a guard…',
-    takeout: 'Rival calls the takeout — hit weight!',
+    takeout: G.end >= 3 && G.score[1] > G.score[0] ? 'Rival peels your guard — protecting the lead!' : 'Rival calls the takeout — hit weight!',
   };
   return { kind, angle, speed, spin, call: calls[kind] };
 }
@@ -51,6 +53,7 @@ function commentaryAfterShot(thrower) {
 
 function nextTurn() {
   const thrower = G.turn;
+  if (thrower === 0) gradePlayerShot();
   applyHouseRules();
   G.active = null; G.sweeping = false;
   AudioBox.setSlide(0, false);
@@ -87,4 +90,30 @@ function finishEnd() {
     G.winner = G.score[0] === G.score[1] ? -1 : (G.score[0] > G.score[1] ? 0 : 1);
     G.mode = 'matchEnd';
   } else G.mode = 'endScore';
+}
+
+/* Grade every player stone like a skip would: buried draws and clean
+   takeouts earn marks; the match report at the end shows the average. */
+function gradePlayerShot() {
+  const shot = shotStone();
+  G.stats.shots++;
+  let grade = 'C', pts = 1, note = 'in play';
+  if (shot && shot.team === 0) {
+    const d = Math.hypot(shot.x - TEE_X, shot.y - CY);
+    if (d < 34) { grade = 'A+'; pts = 5; note = 'buried on the button'; G.stats.buried++; }
+    else if (d < 62) { grade = 'A'; pts = 4; note = 'shot stone, well covered'; }
+    else { grade = 'B'; pts = 3; note = 'lying shot'; }
+  } else if (G.touched && shot && shot.team === 1) {
+    grade = 'B-'; pts = 2; note = 'made contact, still Amber shot';
+  } else if (!shot) { grade = 'D'; pts = 0; note = 'through the house'; }
+  if (G.touched && shot && shot.team === 0) G.stats.takeouts++;
+  G.stats.gradePoints += pts;
+  G.lastGrade = grade + ' · ' + note;
+  G.gradeT = 3.2;
+}
+function matchReport() {
+  if (!G.stats.shots) return '';
+  const avg = G.stats.gradePoints / G.stats.shots;
+  const letter = avg >= 4.2 ? 'A' : avg >= 3.4 ? 'B' : avg >= 2.4 ? 'C' : 'D';
+  return 'Skip grade ' + letter + ' · ' + G.stats.buried + ' buried · ' + G.stats.takeouts + ' takeouts';
 }

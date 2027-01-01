@@ -1,7 +1,7 @@
 'use strict';
-/* main.js: the frame loop (aim, charge, AI wait, sliding physics),
-   posed screenshot scenes of real game states, and boot.
-   Round 2 entry: cover scene shows sweep trail, house and hammer. */
+/* main.js: the frame loop (aim, charge, AI wait, sliding physics,
+   sweep stamina), posed screenshot scenes of real game states, boot.
+   Round 3: cover is the takeout impact moment, sweepers at full size. */
 
 let lastT = performance.now();
 function frame(now) {
@@ -9,6 +9,8 @@ function frame(now) {
   let dt = Math.min(0.033, (now - lastT) / 1000); lastT = now;
   G.time += dt;
   if (G.messageT > 0) G.messageT -= dt;
+  if (G.gradeT > 0) G.gradeT -= dt;
+  G.stamina = clamp(G.stamina + (G.sweeping ? -dt * 0.34 : dt * 0.16), 0, 1);
   if (G.bannerT > 0) G.bannerT -= dt;
   G.shake *= Math.pow(0.001, dt);
   for (const p of G.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.life -= dt; }
@@ -31,7 +33,8 @@ function frame(now) {
     }
     if (G.mode === 'aiWait') {
       G.aiTimer -= dt;
-      if (G.aiTimer <= 0 && G.aiPlan) throwStone(1, G.aiPlan.angle, G.aiPlan.speed, G.aiPlan.spin);
+      if (!G.aiPlan) G.aiPlan = planAIShot();
+      if (G.aiTimer <= 0) throwStone(1, G.aiPlan.angle, G.aiPlan.speed, G.aiPlan.spin);
     }
     if (G.mode === 'slide') {
       G.sweeping = !!(mouse.down || keys.Space) && G.active && G.active.team === 0;
@@ -67,16 +70,26 @@ function poseBrushTrail(s, x0, y0, x1, y1) {
 function setupShot(name) {
   G.shotScene = name; G.difficulty = 1;
   G.end = 2; G.hammer = 0; G.score = [2, 1]; G.endScores = [[2], [1]];
+  G.iceName = ICE_CONDITIONS[1].name; G.iceFriction = ICE_CONDITIONS[1].friction;
   G.bannerT = 0; G.messageT = 99;
   if (name === 'cover') {
-    poseStone(TEE_X - 72, CY - 68, 1, 0.8); poseStone(TEE_X + 42, CY + 36, 0, -0.4); poseStone(TEE_X - 16, CY + 12, 0, 1.1);
-    poseStone(TEE_X - 86, CY + 54, 0, 1.9); poseStone(HOG_X + 76, CY - 10, 1, 0.2);
-    poseStone(TEE_X + 10, CY - 86, 1, 2.6);
-    const s = poseStone(648, CY - 30, 0, 0.9);
-    s.vx = 176; s.vy = 10; G.active = s; G.sweeping = true;
-    poseBrushTrail(s, 300, CY - 62, 640, CY - 32);
+    // The takeout impact: Crimson stone cracking into the Amber shot
+    // stone, ice spray flying, sweepers at full stretch, house loaded.
+    poseStone(TEE_X + 42, CY + 36, 0, -0.4); poseStone(TEE_X - 16, CY + 52, 0, 1.1);
+    poseStone(TEE_X - 86, CY + 54, 0, 1.9); poseStone(HOG_X + 76, CY + 86, 1, 0.2);
+    poseStone(TEE_X + 10, CY - 86, 1, 2.6); poseStone(TEE_X - 72, CY - 68, 1, 0.8);
+    const victim = poseStone(TEE_X - 84, CY - 26, 1, 0.8);
+    victim.vx = 120; victim.vy = -46;
+    const s = poseStone(TEE_X - 120, CY - 18, 0, 0.9);
+    s.vx = 210; s.vy = 8; G.active = s; G.sweeping = true; G.stamina = 0.72;
+    poseBrushTrail(s, 330, CY - 58, TEE_X - 138, CY - 20);
+    for (let i = 0; i < 46; i++) {
+      const a = rnd() * Math.PI * 2, v = 30 + rnd() * 150;
+      G.particles.push({ x: TEE_X - 100, y: CY - 22, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, life: 0.4 + rnd() * 0.7, r: 1.2 + rnd() * 2.6 });
+    }
+    G.shake = 2.4; G.lastGrade = 'A · clean takeout'; G.gradeT = 99;
     G.thrown = [4, 3]; G.turn = 0; G.mode = 'slide';
-    G.message = 'Hurry hard! Sweeping the draw around the guard — Crimson lying two, hammer in hand.';
+    G.message = 'CRACK! The takeout lands — Crimson lying two, hammer still in hand.';
   } else if (name === 'aim') {
     poseStone(TEE_X - 26, CY - 30, 1, 0.8); poseStone(TEE_X + 44, CY + 38, 0, -0.4);
     poseStone(TEE_X - 88, CY + 52, 0, 1.9); poseStone(HOG_X + 74, CY - 8, 1, 0.2);

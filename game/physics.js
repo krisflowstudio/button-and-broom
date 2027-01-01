@@ -20,9 +20,10 @@ function stepPhysics(dt) {
     const sp = Math.hypot(s.vx, s.vy);
     const isActive = s === G.active;
     const sweeping = isActive && G.sweeping && s.team === 0;
-    const fr = FRICTION * (sweeping ? 0.52 : 1);
+    const sweepPower = sweeping ? clamp(G.stamina * 1.6, 0.15, 1) : 0;
+    const fr = G.iceFriction * (sweeping ? 1 - 0.48 * sweepPower : 1);
     // handle curl: lateral bend grows as the stone slows, like real ice
-    const curl = s.spin * clamp(620 / (sp + 55), 0, 9.5) * (sweeping ? 0.45 : 1);
+    const curl = s.spin * clamp(620 / (sp + 55), 0, 9.5) * (sweeping ? 1 - 0.55 * sweepPower : 1);
     const px = -s.vy / sp, py = s.vx / sp;     // left of travel
     s.vx += px * curl * dt; s.vy += py * curl * dt;
     const nsp = Math.max(0, sp - fr * dt);
@@ -57,14 +58,23 @@ function collideStones() {
     const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy, min = STONE_R * 2;
     if (d2 >= min * min || d2 === 0) continue;
     const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, overlap = (min - d) / 2;
-    a.x -= nx * overlap; a.y -= ny * overlap;
-    b.x += nx * overlap; b.y += ny * overlap;
+    const aProt = isProtectedGuard(a), bProt = isProtectedGuard(b);
+    if (aProt && !bProt) { b.x += nx * overlap * 2; b.y += ny * overlap * 2; }
+    else if (bProt && !aProt) { a.x -= nx * overlap * 2; a.y -= ny * overlap * 2; }
+    else { a.x -= nx * overlap; a.y -= ny * overlap; b.x += nx * overlap; b.y += ny * overlap; }
     const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
     const rel = rvx * nx + rvy * ny;
     if (rel >= 0) continue;
-    const imp = -(1 + 0.93) * rel / 2;
-    a.vx -= imp * nx; a.vy -= imp * ny;
-    b.vx += imp * nx; b.vy += imp * ny;
+    if (aProt !== bProt) {           // protected guard holds its ground
+      const mover = aProt ? b : a, sgn = aProt ? 1 : -1;
+      const vn = (mover.vx * nx + mover.vy * ny) * sgn;
+      if (vn < 0) { mover.vx -= 1.85 * vn * sgn * nx; mover.vy -= 1.85 * vn * sgn * ny; }
+      if (G.messageT <= 0) say('Free Guard Zone — that guard cannot be removed yet.');
+    } else {
+      const imp = -(1 + 0.93) * rel / 2;
+      a.vx -= imp * nx; a.vy -= imp * ny;
+      b.vx += imp * nx; b.vy += imp * ny;
+    }
     a.hit = b.hit = true; G.touched = true;
     const vol = clamp(-rel / 260, 0.03, 0.5);
     AudioBox.clack(vol);
@@ -112,4 +122,4 @@ function scoreEnd() {
   const counting = inHouse.filter(o => o.s.team === team && o.d < oppBest);
   return { team, points: counting.length, counting: counting.map(o => o.s) };
 }
-function speedForDistance(d) { return Math.sqrt(2 * FRICTION * Math.max(40, d)); }
+function speedForDistance(d) { return Math.sqrt(2 * G.iceFriction * Math.max(40, d)); }
